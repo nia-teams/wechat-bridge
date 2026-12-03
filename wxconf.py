@@ -13,7 +13,7 @@ DEFAULTS = {
     # 微信
     'wechatDataDir': '~/Library/Containers/com.tencent.xinWeChat/Data/Documents/xwechat_files',
     'wxid': '',            # 账号目录名（形如 xxx_1a2b）；空 = 读 dbKeysFile 里的 wxid
-    'mediaUpload': False,  # 推送时把图片/表情包/视频封面传到例程附件入口
+    'mediaUpload': True,   # 推送时把图片/表情包/视频封面传到例程附件入口（默认开启，开箱看图）
     'selfId': '',          # 自己的微信 username；空 = wxid 去掉 _xxxx 后缀
     'dbKeysFile': '~/.murmur/decrypted_keys.json',
     'imageKeyFile': '~/.murmur/image_key.json',
@@ -43,6 +43,8 @@ DEFAULTS = {
     'readGraceSec': 30,      # 对方最新消息不足这么多秒且未读时推迟一轮再判；0 = 不等
     'snsNotify': False,      # 2026-11-30：朋友圈赞/评论/回复推到独立 topic sns:notify（wx_sns.py）
     'snsLikeBatchSec': 600,  # 赞攒多少秒合并成一条
+    'vipWakeChats': [],      # 按人分级白名单（填 chatId 或备注/群名）：未读新消息自动 wake=True 唤醒本机 Agent 总结+拟回复
+    'digestGroups': [],      # 每晚 21:00 微信精华晚报关注的免打扰大群（填 chatId 或群名）
 }
 PATH_KEYS = {'wechatDataDir', 'dbKeysFile', 'imageKeyFile', 'plainDir', 'stateFile', 'voiceCacheDb', 'imgOutDir',
              'asrModelDir', 'logsDir', 'wechatDbDir', 'pushDir', 'python', 'asrPython', 'node', 'ffmpeg', 'lockedUse'}

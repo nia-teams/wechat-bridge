@@ -37,6 +37,26 @@ INTERVAL = int(wxconf.get('pollIntervalSec'))
 READ_SILENT = bool(wxconf.get('readSilent'))
 READ_GRACE = int(wxconf.get('readGraceSec'))
 
+
+def resolve_wake(ch, vip_chats=None):
+    """按消息已读状态与 VIP 白名单决定推送唤醒级别：
+    - 自己发的或已在微信里读过 -> False（静默留痕/归档）
+    - 命中 vip_chats（精确匹配 chatId/名称，或长度>=2 的名称子串匹配）-> True（自动唤醒本机 Agent 拟回复）
+    - 其余未读 -> 'human'（只置顶提醒人，0 Token 不唤醒 AI）
+    """
+    if ch.get('event') == 'self_reply' or ch.get('read'):
+        return False
+    if vip_chats:
+        cid = str(ch.get('id') or '').strip().lower()
+        cname = str(ch.get('chat') or '').strip().lower()
+        for raw in vip_chats:
+            pat = str(raw or '').strip().lower()
+            if not pat:
+                continue
+            if pat == cid or pat == cname or (len(pat) >= 2 and pat in cname):
+                return True
+    return 'human'
+
 PAGE, SALT, RESERVE, HMAC_SZ, IV = 4096, 16, 80, 64, 16
 HDR = b'SQLite format 3\x00'
 cc = ctypes.CDLL(ctypes.util.find_library('System'))
@@ -263,6 +283,9 @@ def transcribe_voices(vreqs, state):
             need.append(r)
     if not need:
         return out
+    asr_py = wxconf.path('asrPython')
+    if not asr_py or not os.path.exists(asr_py):
+        return out
     try:
         rel = 'message/media_0.db'
         mp = os.path.join(PLAIN, 'media_0.db')
@@ -448,11 +471,15 @@ def main():
                     print(json.dumps({'event': 'dry_run', 'topic': routine_push.topic_key('wx', ch['id']), 'read': ch['read'], 'message': msg, 'messages': ch['messages']}, ensure_ascii=False), flush=True)
                     continue
                 try:
+                    topic = routine_push.topic_key('wx', ch['id'])
+                    wake = resolve_wake(ch, wxconf.get('vipWakeChats'))
                     if ch['read'] and ch['event'] != 'self_reply':
-                        log({'event': 'read_silent', 'topic': routine_push.topic_key('wx', ch['id'])})
-                    routine_push.push(routine_push.topic_key('wx', ch['id']), msg, title='%s · %s' % (kind, ch['chat']),
+                        log({'event': 'read_silent', 'topic': topic})
+                    elif wake is True:
+                        log({'event': 'vip_wake', 'topic': topic, 'chat': ch['chat']})
+                    routine_push.push(topic, msg, title='%s · %s' % (kind, ch['chat']),
                                       payload={'source': 'wechat', 'event': ch['event'], 'chatId': ch['id'], 'chat': ch['chat'], 'group': ch['group'],
-                                               'messages': ch['messages']}, idem=idem, wake=False if ch['event'] == 'self_reply' or ch['read'] else 'human')
+                                               'messages': ch['messages']}, idem=idem, wake=wake)
                 except Exception as e:
                     print(json.dumps({'event': 'push_error', 'chat': ch['chat'], 'error': repr(e)}, ensure_ascii=False), flush=True)
             if SNS:

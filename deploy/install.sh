@@ -56,7 +56,7 @@ with os.fdopen(fd, "w") as f:
   exit 0
 fi
 
-[ -f wechat.config.json ] && ok "wechat.config.json" || bad "wechat.config.json（cp wechat.config.example.json wechat.config.json 后按本机改）"
+[ -f wechat.config.json ] && ok "wechat.config.json" || ok "wechat.config.json（未建时使用 wxconf.py 默认配置）"
 "$PY" -c 'import zstandard' 2>/dev/null && ok "python ${PY}（含 zstandard）" || bad "python ${PY} 缺 zstandard（${PY} -m pip install --user zstandard）"
 KEYS=$(cfg path dbKeysFile || true)
 [ -n "$KEYS" ] && [ -f "$KEYS" ] && ok "数据库密钥 $KEYS" || bad "数据库密钥文件 dbKeysFile（JSON：wxid + keys_by_db{相对路径: hex}，见 README）"
@@ -100,5 +100,5 @@ if [ "$LA" = 1 ]; then
   render > "$PLIST_DST.tmp" && mv "$PLIST_DST.tmp" "$PLIST_DST"
   launchctl bootout "gui/$(id -u)/com.nia.wechat-watch" 2>/dev/null || true
   launchctl bootstrap "gui/$(id -u)" "$PLIST_DST"
-  echo "已装 LaunchAgent：${PLIST_DST}（日志 $LOGS/supervise.log）"
+  echo "已装 LaunchAgent：${PLIST_DST}（日志 ${LOGS}/supervise.log）"
 fi

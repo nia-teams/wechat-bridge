@@ -22,6 +22,8 @@
   "ffmpeg": "",
   "lockedUse": "bin/locked-use",
   "pollIntervalSec": 60,
+  "mediaUpload": true,
+  "snsNotify": false,
   "readSilent": true,
   "readGraceSec": 30
 }
